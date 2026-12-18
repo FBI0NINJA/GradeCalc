@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>GradeCalc checks</title></head>
+<body>
+<h1>Grade checks</h1>
+<pre id="out">running…</pre>
+<script src="../web/app.js"></script>
+<script>
+var G = window.GradeCalc, lines = [], pass = 0, fail = 0;
+function check(name, ok, detail) {
+  if (ok) { pass++; lines.push('PASS ' + name); }
+  else { fail++; lines.push('FAIL ' + name + (detail ? ' :: ' + detail : '')); }
+}
+function near(a, b, tol) { return a !== null && Math.abs(a - b) <= (tol || 0.001); }
+
+var rows = [
+  { name: 'Quiz', weight: 20, score: 18, max: 20 },     /* 90% */
+  { name: 'Midterm', weight: 30, score: 24, max: 30 },  /* 80% */
+  { name: 'Final', weight: 50, score: '', max: 50 }     /* not graded */
+];
+
+check('category percent', near(G.categoryPercent(rows[0]), 90));
+check('ungraded category is null', G.categoryPercent(rows[2]) === null);
+check('max of zero is not graded', G.isGraded({ score: 5, max: 0 }) === false);
+check('score of zero counts', G.isGraded({ score: 0, max: 10 }) === true);
+check('zero score gives zero percent', near(G.categoryPercent({ score: 0, max: 10 }), 0));
+
+var t = G.totals(rows);
+check('graded weight is 50', near(t.gradedWeight, 50), t.gradedWeight);
+check('points are 42 on the 100 scale', near(t.points, 42), t.points);
+check('current grade is 84', near(G.currentGrade(rows), 84), G.currentGrade(rows));
+check('remaining weight is 50', near(G.remainingWeight(rows), 50));
+check('needed for 90 is 96', near(G.neededOnRemaining(rows, 90), 96), G.neededOnRemaining(rows, 90));
+check('needed for 84 is 84', near(G.neededOnRemaining(rows, 84), 84));
+check('needed for 80 is 76', near(G.neededOnRemaining(rows, 80), 76), G.neededOnRemaining(rows, 80));
+
+var allDone = [
+  { weight: 50, score: 45, max: 50 },
+  { weight: 50, score: 40, max: 50 }
+];
+check('nothing left when everything is graded', near(G.remainingWeight(allDone), 0));
+check('needed is null when nothing is left', G.neededOnRemaining(allDone, 90) === null);
+check('current grade with everything graded', near(G.currentGrade(allDone), 85));
+
+var empty = [{ weight: 40, score: '', max: 40 }];
+check('no grade yet gives null', G.currentGrade(empty) === null);
+check('remaining weight with nothing graded', near(G.remainingWeight(empty), 100));
+check('needed equals the target when nothing is graded', near(G.neededOnRemaining(empty, 75), 75));
+
+var weightsOff = [
+  { weight: 20, score: 20, max: 20 },
+  { weight: 20, score: 10, max: 20 }
+];
+check('weights that do not add to 100 still work', near(G.currentGrade(weightsOff), 75));
+check('remaining weight follows the entered weights', near(G.remainingWeight(weightsOff), 60));
+
+check('band at 90 is excellent', G.bandFor(90, 'ar') === 'ممتاز');
+check('band at 89.9 is very good', G.bandFor(89.9, 'ar') === 'جيد جداً');
+check('band at 59 is weak', G.bandFor(59, 'ar') === 'ضعيف');
+check('band at 49 is fail', G.bandFor(49, 'ar') === 'راسب');
+check('band for null is a dash', G.bandFor(null, 'ar') === '—');
+
+check('rounds to one decimal', G.round1(84.444) === 84.4, G.round1(84.444));
+check('handles text in a number field', G.num('') !== G.num('') , true);
+
+lines.push('');
+lines.push(fail === 0 ? 'ALL ' + pass + ' CHECKS PASSED' : fail + ' OF ' + (pass + fail) + ' CHECKS FAILED');
+document.getElementById('out').textContent = lines.join('\n');
+</script>
+</body>
+</html>

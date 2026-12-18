@@ -1,0 +1,5 @@
+GradeCalc.exe
+gradecalc
+dist/
+*.log
+.DS_Store
