@@ -1,0 +1,23 @@
+name: import-source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the source bundle
+        run: |
+          git config user.name "Ahmed Sayed"
+          git config user.email "FBI0NINJA@users.noreply.github.com"
+          unzip -o -q gradecalc-source.zip -d .
+          rm gradecalc-source.zip
+          git add -A
+          git commit -m "Add GradeCalc source"
+          git push
